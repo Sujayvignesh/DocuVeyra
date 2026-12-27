@@ -42,13 +42,13 @@ def health_check():
 
 
 @app.post("/compare")
-async def compare_files(
-    file1: UploadFile = File(...),
+def compare_files(
+        file1: UploadFile = File(...),
     file2: UploadFile = File(...)
 ):
     try:
-        content1 = await file1.read()
-        content2 = await file2.read()
+        content1 = file1.file.read()
+        content2 = file2.file.read()
 
         text1 = extract_text(content1, file1.filename)
         text2 = extract_text(content2, file2.filename)
@@ -75,13 +75,13 @@ async def compare_files(
 
 
 @app.post("/compare/report")
-async def download_comparison_report(
-    file1: UploadFile = File(...),
+def download_comparison_report(
+        file1: UploadFile = File(...),
     file2: UploadFile = File(...)
 ):
     try:
-        content1 = await file1.read()
-        content2 = await file2.read()
+        content1 = file1.file.read()
+        content2 = file2.file.read()
 
         text1 = extract_text(content1, file1.filename)
         text2 = extract_text(content2, file2.filename)
