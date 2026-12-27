@@ -90,65 +90,64 @@ function App() {
   };
 
   // Download comparison report
-  const handleDownloadReport = async () => {
-    if (!file1 || !file2 || downloading) return;
+  
+const handleDownloadReport = async () => {
+  if (!result || downloading) return;
 
-    setDownloading(true);
-    setError("");
+  setDownloading(true);
+  setError("");
 
-    try {
-      const formData = new FormData();
-      formData.append("file1", file1);
-      formData.append("file2", file2);
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL}/compare/report-from-result`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(result),
+      }
+    );
 
-      const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/compare/report`,        {
-          method: "POST",
-          body: formData,
-        }
-      );
+    if (!response.ok) {
+      let message = "Report generation failed.";
 
-      if (!response.ok) {
-        let message = "Report generation failed.";
-
-        try {
-          const data = await response.json();
-          message = data.detail || message;
-        } catch {
-          // Keep default error message.
-        }
-
-        throw new Error(message);
+      try {
+        const data = await response.json();
+        message = data.detail || message;
+      } catch {
+        // Keep default error message.
       }
 
-      const blob = await response.blob();
-
-      if (blob.size === 0) {
-        throw new Error("The generated PDF is empty.");
-      }
-
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.download = "DocuVeyra_Comparison_Report.pdf";
-
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      window.setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-      }, 1000);
-
-    } catch (err) {
-      setError(
-        err.message || "Unable to download report."
-      );
-    } finally {
-      setDownloading(false);
+      throw new Error(message);
     }
-  };
+
+    const blob = await response.blob();
+
+    if (blob.size === 0) {
+      throw new Error("The generated PDF is empty.");
+    }
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "DocuVeyra_Comparison_Report.pdf";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+    }, 1000);
+
+  } catch (err) {
+    setError(err.message || "Unable to download report.");
+  } finally {
+    setDownloading(false);
+  }
+};
 
   // Get impact analysis safely
   const impactItems = result?.impact_analysis || [];

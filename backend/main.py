@@ -113,3 +113,32 @@ def download_comparison_report(
             status_code=500,
             detail=f"Report generation failed: {str(error)}"
         )
+
+@app.post("/compare/report-from-result")
+def download_report_from_result(result: dict):
+    try:
+        if not result:
+            raise ValueError("Comparison result is empty.")
+
+        pdf_content = generate_pdf_report(result)
+
+        return Response(
+            content=pdf_content,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition":
+                    'attachment; filename="DocuVeyra_Comparison_Report.pdf"'
+            }
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Report generation failed: {str(error)}"
+        )

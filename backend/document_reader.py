@@ -164,8 +164,10 @@ def run_ocr(page, page_number):
     return ocr_text
 
 
+
+
 def extract_text(file_content: bytes, filename: str) -> str:
-    """Extract text from PDF and DOCX documents."""
+    """Extract text efficiently from PDF and DOCX documents."""
 
     extension = filename.lower().split(".")[-1]
 
@@ -189,63 +191,65 @@ def extract_text(file_content: bytes, filename: str) -> str:
 
                 native_score = text_quality_score(native_text)
 
-                # Calculate image coverage
-                image_info = page.get_image_info(xrefs=True)
-
+                # Detect large images covering most of the page
                 page_area = page.rect.width * page.rect.height
 
-                image_area = sum(
-                    (item["bbox"][2] - item["bbox"][0])
-                    * (item["bbox"][3] - item["bbox"][1])
-                    for item in image_info
-                )
+                image_based = False
 
-                image_coverage = (
-                    image_area / page_area
-                    if page_area
-                    else 0
-                )
+                for image in page.get_image_info():
+
+                    x0, y0, x1, y1 = image["bbox"]
+
+                    image_area = (
+                        (x1 - x0) * (y1 - y0)
+                    )
+
+                    coverage = (
+                        image_area / page_area
+                        if page_area > 0 else 0
+                    )
+
+                    if coverage >= 0.80:
+                        image_based = True
+                        break
 
                 print(
                     f"\nPDF PAGE {page_number}"
                     f"\nNative text length: {len(native_text.strip())}"
                     f"\nNative text quality: {native_score:.2f}"
-                    f"\nImage coverage: {image_coverage:.2%}"
+                    f"\nFull-page image detected: {image_based}"
                 )
 
-                # Run OCR on the PDF page
-                ocr_text = run_ocr(page, page_number)
+                # Run OCR for scanned/image-based pages
+                if image_based or not native_text.strip() or native_score < 5:
 
-                ocr_score = text_quality_score(ocr_text)
+                    print("SCANNED OR LOW-QUALITY PAGE. RUNNING OCR.")
 
-                print(
-                    f"OCR text length: {len(ocr_text.strip())}"
-                    f"\nOCR text quality: {ocr_score:.2f}"
-                )
+                    ocr_text = run_ocr(page, page_number)
+                    ocr_score = text_quality_score(ocr_text)
 
-                # Select the best extraction method
-                if image_coverage >= 0.70 and ocr_text.strip():
+                    print(
+                        f"OCR text length: {len(ocr_text.strip())}"
+                        f"\nOCR text quality: {ocr_score:.2f}"
+                    )
 
-                    print("OCR RESULT SELECTED: SCANNED PAGE.")
-                    selected_text = ocr_text
+                    # Select the better extraction result
+                    if ocr_text.strip() and ocr_score > native_score:
+                        print("OCR RESULT SELECTED.")
+                        selected_text = ocr_text
 
-                elif (
-                    ocr_text.strip()
-                    and ocr_score > native_score + 3
-                ):
+                    elif native_text.strip():
+                        print("NATIVE TEXT RETAINED.")
+                        selected_text = native_text
 
-                    print("OCR RESULT SELECTED: BETTER QUALITY.")
-                    selected_text = ocr_text
-
-                elif native_text.strip():
-
-                    print("NATIVE PDF TEXT SELECTED.")
-                    selected_text = native_text
+                    else:
+                        print("USING OCR RESULT.")
+                        selected_text = ocr_text
 
                 else:
 
-                    print("USING OCR BECAUSE NATIVE TEXT IS EMPTY.")
-                    selected_text = ocr_text
+                    print("DIGITAL PDF DETECTED. OCR SKIPPED.")
+                    selected_text = native_text
 
                 extracted_pages.append(selected_text)
 
@@ -260,22 +264,16 @@ def extract_text(file_content: bytes, filename: str) -> str:
 
         content = []
 
-        # Extract paragraphs
         for paragraph in document.paragraphs:
-
             if paragraph.text.strip():
                 content.append(paragraph.text)
 
-        # Extract tables
         for table in document.tables:
-
             for row in table.rows:
-
                 row_text = [
                     cell.text.strip()
                     for cell in row.cells
                 ]
-
                 content.append(" | ".join(row_text))
 
         text = "\n".join(content)
