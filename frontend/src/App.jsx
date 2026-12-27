@@ -131,7 +131,7 @@ function App() {
       const link = document.createElement("a");
 
       link.href = url;
-      link.download = "DOCUSCAN_Comparison_Report.pdf";
+      link.download = "DocuVeyra_Comparison_Report.pdf";
 
       document.body.appendChild(link);
       link.click();
@@ -213,8 +213,8 @@ function App() {
 
           <div>
             <h1 className="text-2xl font-bold tracking-wider">
-              DOCU<span className="text-emerald-400">SCAN</span>
-            </h1>
+            Docu<span className="text-emerald-400">Veyra</span>
+          </h1>
 
             <p className="text-[9px] tracking-[0.35em] text-gray-500">
               DOCUMENT INTELLIGENCE
@@ -832,7 +832,7 @@ function App() {
 
         {/* Footer */}
         <footer className="mt-24 border-t border-white/10 pt-7 text-center text-xs text-gray-600">
-          DOCUSCAN © 2026 · DOCUMENT INTELLIGENCE PLATFORM
+          DocuVeyra © 2026 · DOCUMENT INTELLIGENCE PLATFORM
         </footer>
 
       </main>

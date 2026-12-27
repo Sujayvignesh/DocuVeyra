@@ -1,20 +1,26 @@
-from fastapi.responses import Response
-from backend.report_generator import generate_pdf_report
+
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.report_generator import generate_pdf_report
 from backend.document_reader import extract_text
 from backend.comparator import compare_documents
 
+
 app = FastAPI(
-    title="DOCUSCAN API",
+    title="DocuVeyra API",
     description="Document Comparison Intelligence API",
     version="1.0.0"
 )
 
+
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -24,7 +30,7 @@ app.add_middleware(
 @app.get("/")
 def home():
     return {
-        "message": "DOCUSCAN Backend is running!",
+        "message": "DocuVeyra Backend is running!",
         "status": "Online"
     }
 
@@ -55,13 +61,18 @@ async def compare_files(
         }
 
     except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
     except Exception as error:
         raise HTTPException(
             status_code=500,
             detail=f"Comparison failed: {str(error)}"
         )
+
+
 @app.post("/compare/report")
 async def download_comparison_report(
     file1: UploadFile = File(...),
@@ -86,12 +97,15 @@ async def download_comparison_report(
             media_type="application/pdf",
             headers={
                 "Content-Disposition":
-                    'attachment; filename="DOCUSCAN_Comparison_Report.pdf"'
+                    'attachment; filename="DocuVeyra_Comparison_Report.pdf"'
             }
         )
 
     except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
     except Exception as error:
         raise HTTPException(
